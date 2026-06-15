@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 
 
-def build_design(df: pd.DataFrame, start, end, main_parties: list[str]) -> dict:
+def build_design(df: pd.DataFrame, start, end, main_parties: list[str],
+                 freq_days: int = 1) -> dict:
     start = pd.Timestamp(start).date()
     end = pd.Timestamp(end).date()
     d = df[(df["field_mid"] >= start) & (df["field_mid"] <= end)].copy()
@@ -40,10 +41,11 @@ def build_design(df: pd.DataFrame, start, end, main_parties: list[str]) -> dict:
     uniq = sorted(set(pollsters))
     pid = np.array([uniq.index(p) for p in pollsters])
 
-    # 동적 모델용 시간 인덱스(창 시작일로부터의 일수)
+    # 동적 모델용 시간 인덱스(창 시작일로부터, freq_days 단위로 양자화)
     start_ts = pd.Timestamp(start)
-    time_idx = (pd.to_datetime(meta["field_mid"]) - start_ts).dt.days.to_numpy()
-    T = int((pd.Timestamp(end) - start_ts).days) + 1
+    day_off = (pd.to_datetime(meta["field_mid"]) - start_ts).dt.days.to_numpy()
+    time_idx = day_off // freq_days
+    T = int((pd.Timestamp(end) - start_ts).days) // freq_days + 1
 
     return {
         "pollster_idx": pid,

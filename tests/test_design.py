@@ -48,6 +48,14 @@ def test_build_design_time_index():
     assert set(d["time_idx"].tolist()) == {14}
 
 
+def test_build_design_weekly_grid():
+    df = _tiny_df()
+    d = build_design(df, "2025-04-01", "2025-04-30", main_parties=["A", "B"], freq_days=7)
+    # field_mid=04-15 → 14일 // 7 = 2주차; T = 29//7 + 1 = 5
+    assert d["T"] == 5
+    assert set(d["time_idx"].tolist()) == {2}
+
+
 def test_build_design_window_filter():
     df = _tiny_df()
     # 창 밖 → 빈 결과 에러

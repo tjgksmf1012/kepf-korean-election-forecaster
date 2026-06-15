@@ -19,9 +19,10 @@ LAB = {"더불어민주당": "DPK", "국민의힘": "PPP", "조국혁신당": "C
        "개혁신당": "Reform", "진보당": "Jinbo", "기타": "Other"}
 
 
-def run(start="2025-03-01", end="2025-06-03", warmup=500, samples=500, seed=0):
+def run(start="2025-03-01", end="2025-06-03", warmup=500, samples=500, seed=0,
+        freq_days=1):
     df = pd.read_parquet(config.DATA_PROCESSED / "party_support.parquet")
-    d = build_design(df, start, end, main_parties=MAIN_PARTIES)
+    d = build_design(df, start, end, main_parties=MAIN_PARTIES, freq_days=freq_days)
     res = fit_dynamic(d["time_idx"], d["pollster_idx"], d["counts"], d["n_total"],
                       d["P"], d["H"], d["T"], seed=seed, warmup=warmup,
                       samples=samples, mode_x=d["mode_x"])
@@ -33,8 +34,8 @@ def run(start="2025-03-01", end="2025-06-03", warmup=500, samples=500, seed=0):
 
     print("\n[latent share trajectory] (DPK / PPP at sampled dates)")
     dm, pp = parties.index("더불어민주당"), parties.index("국민의힘")
-    for t in np.linspace(0, d["T"] - 1, 6).astype(int):
-        date = (start_ts + pd.Timedelta(days=int(t))).date()
+    for t in np.linspace(0, d["T"] - 1, 8).astype(int):
+        date = (start_ts + pd.Timedelta(days=int(t) * freq_days)).date()
         print(f"  {date}  DPK={res['share_traj'][t, dm]*100:5.1f}%  "
               f"PPP={res['share_traj'][t, pp]*100:5.1f}%")
 
