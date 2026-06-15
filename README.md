@@ -1,0 +1,49 @@
+# KEPF — Korean Election Poll Forecaster
+
+한국 선거 여론조사를 베이지안 동적 모델로 통합하는 재현 가능한 프레임워크.
+
+- 설계(north-star): [docs/superpowers/specs/2026-06-15-korean-election-forecaster-design.md](docs/superpowers/specs/2026-06-15-korean-election-forecaster-design.md)
+- SP1 계획: [docs/superpowers/plans/2026-06-15-sp1-data-foundation.md](docs/superpowers/plans/2026-06-15-sp1-data-foundation.md)
+
+## SP1: 데이터 기반 (현재)
+
+NESDC 등록 여론조사 + NEC 개표결과를 검증된 tidy 데이터셋으로 변환.
+
+- `kepf/data/parsers.py` — 조사일자 / 조사방법(mode-mix) / MoE·숫자 파서
+- `kepf/data/entities.py` — 기관명 정규화(entity resolution)
+- `kepf/data/schema.py` — pydantic 캐논 스키마(PollObs, ElectionResult)
+- `kepf/data/nesdc.py` — NESDC 엑셀 → tidy long 리더/로더
+- `kepf/data/qa.py` — 조사별 지지율 합계 검증
+- `kepf/data/nec.py` — NEC 개표결과 로더
+- `kepf/data/build.py` — 원자료 → `data_processed/party_support.parquet`
+
+### 셋업
+
+Python 3.12 권장(3.14는 일부 과학 패키지 wheel 미제공). uv 사용 예:
+
+```powershell
+uv venv .venv --python 3.12
+uv pip install -p .venv/Scripts/python.exe -e ".[dev]"
+```
+
+### 데이터 빌드
+
+```powershell
+.venv/Scripts/python.exe -m kepf.data.build   # data_processed/party_support.parquet 생성
+```
+
+### 테스트
+
+```powershell
+.venv/Scripts/python.exe -m pytest -q
+```
+
+## 로드맵
+
+| SP | 내용 | 상태 |
+|----|------|------|
+| SP1 | 데이터 기반(NESDC/NEC 정규화·스키마·QA) | 진행 중 |
+| SP2 | 베이지안 동적 모델 + 전이 | 예정 |
+| SP3 | 백테스트 + 베이스라인(보정도 중심) | 예정 |
+| SP4 | 대시보드 리팩터 + LLM 리포트 | 예정 |
+| SP5 | 논문(mode-bias 중심) | 예정 |
