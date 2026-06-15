@@ -36,17 +36,20 @@ def _parse_partial(token: str, start: date) -> date:
 
 
 def parse_field_dates(raw: str) -> tuple[date, date]:
-    """조사일자 문자열 → (시작일, 종료일). 단일일자는 (d, d)."""
+    """조사일자 문자열 → (시작일, 종료일). 단일일자는 (d, d).
+
+    '~'와 '/'는 모두 시작/종료 구분자로 쓰인다(데이터상 '/'가 연도경계
+    완전날짜뿐 아니라 부분 종료일도 구분함). 종료 토큰은 _parse_partial로
+    처리하여 숫자 3개면 완전날짜, 그 이하면 시작일 기준 부분날짜로 본다.
+    """
     s = str(raw).strip().replace("..", ".")
-    if "/" in s:
-        a, b = s.split("/", 1)
-        return _parse_full(a), _parse_full(b)
-    if "~" in s:
-        a, b = s.split("~", 1)
-        start = _parse_full(a)
-        return start, _parse_partial(b, start)
-    d = _parse_full(s)
-    return d, d
+    sep = "/" if "/" in s else ("~" if "~" in s else None)
+    if sep is None:
+        d = _parse_full(s)
+        return d, d
+    a, b = s.split(sep, 1)
+    start = _parse_full(a)
+    return start, _parse_partial(b, start)
 
 
 # =========================

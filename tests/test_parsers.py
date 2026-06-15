@@ -36,6 +36,15 @@ def test_day_only_rollover_month_end():
     assert parse_field_dates("24.10.30.~02.") == (date(2024, 10, 30), date(2024, 11, 2))
 
 
+def test_slash_partial_day_end():
+    # real data: '/' separating a day-only end, not two full dates
+    assert parse_field_dates("24.08.14./16.") == (date(2024, 8, 14), date(2024, 8, 16))
+
+
+def test_slash_partial_monthday_end():
+    assert parse_field_dates("24.10.02/04.") == (date(2024, 10, 2), date(2024, 10, 4))
+
+
 # ---- Task 2: 조사방법(mode-mix) ----
 def _approx(d, **kw):
     for k, v in kw.items():
