@@ -44,3 +44,39 @@ def test_recovers_house_effects_sign():
                           seed=0, warmup=400, samples=400)
     # house 추정치는 기관별 sum-to-zero(평균≈0) 여야 함
     assert np.abs(res["house"].mean(axis=0)).max() < 1e-6
+
+
+def _synth_mode(seed=1):
+    """조사방식(ARS 비중)에 따른 편향 beta_true가 주입된 합성 여론조사."""
+    rng = np.random.default_rng(seed)
+    true_share = np.array([0.40, 0.33, 0.17, 0.10])
+    P = len(true_share)
+    theta_true = np.log(true_share)
+    H = 6
+    house = rng.normal(0, 0.20, size=(H, P))
+    house -= house.mean(axis=0, keepdims=True)
+    beta_true = np.array([0.6, -0.4, -0.1, -0.1])
+    beta_true -= beta_true.mean()  # 정당 축 sum-to-zero
+    I = 80
+    pollster_idx = rng.integers(0, H, size=I)
+    ars = rng.choice([0.0, 0.5, 0.97, 1.0], size=I)  # 다양한 조사방식 혼합
+    x = ars - ars.mean()
+    counts, n_total = [], []
+    for i in range(I):
+        logits = theta_true + house[pollster_idx[i]] + beta_true * x[i]
+        p = np.exp(logits - logits.max())
+        p /= p.sum()
+        counts.append(rng.multinomial(1000, p))
+        n_total.append(1000)
+    return (pollster_idx, np.asarray(counts), np.asarray(n_total),
+            P, H, ars, beta_true, true_share)
+
+
+def test_recovers_continuous_mode_effect():
+    pollster_idx, counts, n_total, P, H, ars, beta_true, true_share = _synth_mode(1)
+    res = fit_measurement(pollster_idx, counts, n_total, P, H,
+                          seed=0, warmup=500, samples=500, mode_x=ars)
+    # 조사방식 편향 beta 복원 (논문 헤드라인)
+    assert np.abs(res["beta"] - beta_true).max() < 0.15, (res["beta"], beta_true)
+    # 잠재 지지율도 정확
+    assert np.abs(res["share"] - true_share).max() < 0.03
