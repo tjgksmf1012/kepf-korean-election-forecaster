@@ -1,3 +1,10 @@
+# jaxlib는 Windows에서 pandas/pyarrow보다 먼저 import돼야 DLL 초기화가 성공한다.
+# conftest는 pytest가 가장 먼저 로드하므로 여기서 선import해 세션 전체를 안전화.
+try:
+    import jax  # noqa: F401
+except ImportError:
+    pass
+
 import pandas as pd
 import pytest
 
