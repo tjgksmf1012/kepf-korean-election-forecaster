@@ -1,0 +1,45 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+
+# ===== Virtual envs =====
+.venv/
+venv/
+env/
+ENV/
+
+# ===== Secrets / config =====
+.env
+.env.*
+*.local
+
+# ===== Large media (competition submission video etc.) =====
+*.mp4
+*.mov
+*.avi
+
+# ===== Model / data artifacts (regenerated) =====
+data_processed/
+artifacts/
+*.nc          # arviz/xarray posterior dumps
+*.netcdf
+posterior_*.pkl
+
+# ===== OS / editor =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# ===== Temp =====
+_*.txt
+tmp/
+*.tmp
