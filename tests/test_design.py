@@ -40,6 +40,14 @@ def test_build_design_pollster_index():
     assert set(d["pollster_idx"].tolist()) == {0, 1}
 
 
+def test_build_design_time_index():
+    df = _tiny_df()
+    d = build_design(df, "2025-04-01", "2025-04-30", main_parties=["A", "B"])
+    # field_mid=2025-04-15 → start(04-01)로부터 14일
+    assert d["T"] == 30  # 4/1~4/30 inclusive
+    assert set(d["time_idx"].tolist()) == {14}
+
+
 def test_build_design_window_filter():
     df = _tiny_df()
     # 창 밖 → 빈 결과 에러

@@ -18,6 +18,7 @@ def build_design(df: pd.DataFrame, start, end, main_parties: list[str]) -> dict:
         pollster=("pollster", "first"),
         n=("n", "first"),
         ars=("ars_share", "first"),
+        field_mid=("field_mid", "first"),
     )
 
     # 주요 정당을 모두 물어본 조사만 사용(구성 일관성)
@@ -39,11 +40,18 @@ def build_design(df: pd.DataFrame, start, end, main_parties: list[str]) -> dict:
     uniq = sorted(set(pollsters))
     pid = np.array([uniq.index(p) for p in pollsters])
 
+    # 동적 모델용 시간 인덱스(창 시작일로부터의 일수)
+    start_ts = pd.Timestamp(start)
+    time_idx = (pd.to_datetime(meta["field_mid"]) - start_ts).dt.days.to_numpy()
+    T = int((pd.Timestamp(end) - start_ts).days) + 1
+
     return {
         "pollster_idx": pid,
         "counts": counts,
         "n_total": n_total,
         "mode_x": meta["ars"].to_numpy(dtype=float),
+        "time_idx": time_idx,
+        "T": T,
         "parties": list(main_parties) + ["기타"],
         "pollsters": uniq,
         "P": len(main_parties) + 1,
