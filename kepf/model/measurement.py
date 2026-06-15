@@ -66,15 +66,21 @@ def fit_measurement(pollster_idx, counts, n_total, P, H,
 
     mcmc = MCMC(NUTS(measurement_model), num_warmup=warmup,
                 num_samples=samples, progress_bar=False)
-    mcmc.run(jax.random.PRNGKey(seed), **run_kwargs)
+    mcmc.run(jax.random.PRNGKey(seed), extra_fields=("diverging",), **run_kwargs)
     post = mcmc.get_samples()
 
+    share_draws = jax.nn.softmax(post["theta"], axis=-1)
     out = {
-        "share": np.asarray(jax.nn.softmax(post["theta"], axis=-1).mean(axis=0)),
+        "share": np.asarray(share_draws.mean(axis=0)),
+        "share_q05": np.asarray(jnp.quantile(share_draws, 0.05, axis=0)),
+        "share_q95": np.asarray(jnp.quantile(share_draws, 0.95, axis=0)),
         "theta": np.asarray(post["theta"].mean(axis=0)),
         "house": np.asarray(post["house"].mean(axis=0)),
+        "n_divergences": int(np.asarray(mcmc.get_extra_fields()["diverging"]).sum()),
         "samples": post,
     }
     if "beta" in post:
         out["beta"] = np.asarray(post["beta"].mean(axis=0))
+        out["beta_q05"] = np.asarray(jnp.quantile(post["beta"], 0.05, axis=0))
+        out["beta_q95"] = np.asarray(jnp.quantile(post["beta"], 0.95, axis=0))
     return out

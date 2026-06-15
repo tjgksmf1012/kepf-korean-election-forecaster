@@ -80,3 +80,16 @@ def test_recovers_continuous_mode_effect():
     assert np.abs(res["beta"] - beta_true).max() < 0.15, (res["beta"], beta_true)
     # 잠재 지지율도 정확
     assert np.abs(res["share"] - true_share).max() < 0.03
+
+
+def test_diagnostics_reported_and_credible():
+    pollster_idx, counts, n_total, P, H, ars, beta_true, true_share = _synth_mode(1)
+    res = fit_measurement(pollster_idx, counts, n_total, P, H,
+                          seed=0, warmup=500, samples=500, mode_x=ars)
+    # 발산(divergence)은 거의 없어야 함
+    assert res["n_divergences"] < 0.1 * 500
+    # beta 신뢰구간(5~95%)이 보고됨
+    assert res["beta_q05"].shape == res["beta"].shape
+    # 강한 진짜 효과(party0, beta_true 최대)는 신뢰구간이 0을 배제해야 함
+    strong = int(np.argmax(beta_true))
+    assert res["beta_q05"][strong] > 0, (res["beta_q05"], res["beta_q95"])

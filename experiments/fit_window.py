@@ -26,13 +26,17 @@ def run(start="2025-05-01", end="2025-05-31", warmup=600, samples=600, seed=0):
     parties = d["parties"]
     naive = d["counts"].sum(0) / d["counts"].sum()
 
-    print(f"=== {start}~{end} | polls={d['n_polls']}, pollsters={d['H']} ===")
+    print(f"=== {start}~{end} | polls={d['n_polls']}, pollsters={d['H']} "
+          f"| divergences={res['n_divergences']} ===")
     print("\n[latent share vs naive pooling]")
     for i, pty in enumerate(parties):
         print(f"  {pty:8s} model={res['share'][i]*100:5.1f}%  naive={naive[i]*100:5.1f}%")
     print("\n[ARS mode-mix bias beta] (+ => higher ARS share favors party; logit, sum-to-zero)")
+    print("  (90% credible interval; * = excludes 0)")
     for i in np.argsort(-res["beta"]):
-        print(f"  {parties[i]:8s} beta={res['beta'][i]:+.3f}")
+        lo, hi = res["beta_q05"][i], res["beta_q95"][i]
+        star = "*" if (lo > 0 or hi < 0) else " "
+        print(f"  {parties[i]:8s} beta={res['beta'][i]:+.3f}  [{lo:+.3f}, {hi:+.3f}] {star}")
     print("\n[pollster house effects] (top by poll count; 더민주/국힘; logit)")
     pc = pd.Series(d["pollster_idx"]).value_counts()
     dm, kh = parties.index("더불어민주당"), parties.index("국민의힘")
