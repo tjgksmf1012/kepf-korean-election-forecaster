@@ -3,7 +3,7 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-from kepf.model.design import build_design
+from kepf.model.design import build_design, build_ragged_design
 
 
 def _tiny_df():
@@ -54,6 +54,24 @@ def test_build_design_weekly_grid():
     # field_mid=04-15 → 14일 // 7 = 2주차; T = 29//7 + 1 = 5
     assert d["T"] == 5
     assert set(d["time_idx"].tolist()) == {2}
+
+
+def test_build_ragged_design_mask_and_other():
+    rows = []
+    for reg, parties in [(1, {"A": 50.0, "B": 30.0}), (2, {"A": 40.0, "B": 35.0, "C": 10.0})]:
+        for p, v in parties.items():
+            rows.append(dict(reg_no=reg, pollster="g", n=1000, ars_share=1.0,
+                             field_mid=date(2025, 4, 15), party=p, support=v))
+    df = pd.DataFrame(rows)
+    d = build_ragged_design(df, "2025-04-01", "2025-04-30", blocs=["A", "B", "C"])
+    assert d["B"] == 3 and d["K"] == 4 and d["n_polls"] == 2
+    # reg1은 C를 안 물음 → mask [1,1,0]; reg2는 전부 [1,1,1]
+    assert d["mask"][0].tolist() == [1.0, 1.0, 0.0]
+    assert d["mask"][1].tolist() == [1.0, 1.0, 1.0]
+    # reg1 기타 = 100-80 = 20% → ~200
+    assert abs(int(d["y"][0, 3]) - 200) <= 3
+    # reg2 기타 = 100-85 = 15% → ~150
+    assert abs(int(d["y"][1, 3]) - 150) <= 3
 
 
 def test_build_design_window_filter():
