@@ -37,8 +37,14 @@ def test_load_artifacts_optional(tmp_path):
     pd.DataFrame({"더불어민주당": [45.0, 47.0], "국민의힘": [35.0, 33.0]}).to_csv(
         tmp_path / "latest_samples.csv", index=False)
     (tmp_path / "election_2025.json").write_text(json.dumps({"mae_pp": 1.03}), encoding="utf-8")
+    edir = tmp_path / "elections"; edir.mkdir()
+    (edir / "x.json").write_text(json.dumps({"name": "2018 서울시장", "date": "2018-06-13",
+                                             "winner": "박원순", "forecast": {"박원순": 58.1},
+                                             "win_prob": {"박원순": 0.81}, "n_polls": 18,
+                                             "horizon_days": 47, "undecided": 20.8}), encoding="utf-8")
     A = load_artifacts(tmp_path)
     assert A["latest"] is not None and A["election"]["mae_pp"] == 1.03
+    assert len(A["forecasts"]) == 1 and A["forecasts"][0]["winner"] == "박원순"
 
 
 def test_head_to_head_probability():

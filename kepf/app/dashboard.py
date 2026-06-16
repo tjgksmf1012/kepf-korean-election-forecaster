@@ -50,6 +50,9 @@ def load_artifacts(art_dir=ART):
     a["latest"] = pd.read_csv(lp) if lp.exists() else None
     ep = art_dir / "election_2025.json"
     a["election"] = json.loads(ep.read_text(encoding="utf-8")) if ep.exists() else None
+    edir = art_dir / "elections"
+    a["forecasts"] = ([json.loads(p.read_text(encoding="utf-8")) for p in sorted(edir.glob("*.json"))]
+                      if edir.exists() else [])
     return a
 
 
@@ -202,6 +205,20 @@ def main():
                 {"선거": "2018 지방선거 광역단체장", "검증 결과": "13/13 승자 적중 (100%, 비민주 승자 포함)"},
                 {"선거": "2022 대선 단일화", "검증 결과": "윤석열 근소승 정확 예측 (전이 ρ≈0 실증)"},
             ]))
+
+        # ---- 사용자가 예측한 임의의 선거(아무 선거든) ----
+        if A["forecasts"]:
+            st.markdown("---")
+            st.subheader("📌 내가 예측한 선거")
+            st.caption("`python -m kepf.app.forecast` 로 예측한 모든 선거 (지방선거 광역단체장 등)")
+            for f in A["forecasts"]:
+                wp = f.get("win_prob", {})
+                rows = [{"후보": c, "예측 득표(%)": v,
+                         "승리확률(%)": round(wp.get(c, 0) * 100, 0)}
+                        for c, v in sorted(f["forecast"].items(), key=lambda x: -x[1])]
+                with st.expander(f"🗳️ {f['name']} ({f['date']}) — 예측 1위 **{f['winner']}**", expanded=True):
+                    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+                    st.caption(f"후보 폴 {f['n_polls']}건 · {f['horizon_days']}일 전진 · 부동층 {f['undecided']}%")
 
     # ---------- 편향·기관 ----------
     with tabs[3]:

@@ -14,9 +14,12 @@ CSV 형식(헤더 필수): date, pollster, <후보1>, <후보2>, ...
 import jax  # noqa: F401  # MUST be first (Windows jaxlib DLL init)
 
 import argparse
+import json
+import re
 
 import pandas as pd
 
+from kepf import config
 from kepf.model.election import forecast_race
 
 
@@ -26,6 +29,7 @@ def main():
     ap.add_argument("--date", required=True, help="선거일 YYYY-MM-DD")
     ap.add_argument("--cands", required=True, nargs="+", help="후보 열 이름들")
     ap.add_argument("--start", default=None, help="시작일(기본: 첫 조사-3일)")
+    ap.add_argument("--name", default=None, help="선거 이름(대시보드 표시용)")
     ap.add_argument("--warmup", type=int, default=600)
     ap.add_argument("--samples", type=int, default=600)
     args = ap.parse_args()
@@ -42,6 +46,19 @@ def main():
         print(f"{c:10s} {v:7.1f}% {out['win_prob'][c]*100:7.1f}%")
     print(f"\n▶ 예측 1위: {out['winner']} (승리확률 {out['win_prob'][out['winner']]*100:.0f}%)")
     print(f"  부동층 {out['undecided']:.1f}% · ※ 편향보정+정직한 불확실성 반영")
+
+    # 대시보드가 읽도록 캐시에 저장(아무 선거든 대시보드에 표시됨)
+    name = args.name or re.sub(r"\.csv$", "", args.csv.replace("\\", "/").split("/")[-1])
+    edir = config.DATA_PROCESSED / "dashboard" / "elections"
+    edir.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^\w가-힣]+", "_", name).strip("_") or "election"
+    payload = {"name": name, "date": args.date, "n_polls": out["n_polls"],
+               "horizon_days": out["horizon_days"], "winner": out["winner"],
+               "forecast": out["forecast"], "win_prob": out["win_prob"],
+               "undecided": out["undecided"]}
+    (edir / f"{slug}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2),
+                                       encoding="utf-8")
+    print(f"  → 대시보드 캐시 저장: elections/{slug}.json")
 
 
 if __name__ == "__main__":
