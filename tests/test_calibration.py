@@ -44,3 +44,6 @@ def test_holdout_coverage_calibrated_and_beats_naive():
     # forecast 불확실성을 반영 → drift를 무시하는 naive(심한 과소피복)를 압도
     assert out["coverage_model"] > out["coverage_naive"], (
         out["coverage_model"], out["coverage_naive"])
+    # 예측 MAE도 보고되고 naive보다 작음(drift 반영)
+    assert "mae_model" in out and out["mae_model"] >= 0
+    assert out["mae_model"] <= out["mae_naive"] + 1e-9

@@ -20,7 +20,7 @@ def _softmax(z, axis=-1):
 def holdout_coverage(design: dict, cutoff_day: int, focal_idx: int,
                      level: float = 0.8, seed: int = 0,
                      warmup: int = 500, samples: int = 500,
-                     horizon_days: int | None = None) -> dict:
+                     horizon_days: int | None = None, use_mode: bool = True) -> dict:
     time_idx = np.asarray(design["time_idx"])
     pollster_idx = np.asarray(design["pollster_idx"])
     counts = np.asarray(design["counts"])
@@ -41,7 +41,8 @@ def holdout_coverage(design: dict, cutoff_day: int, focal_idx: int,
     mean_x = mode_x[train].mean()
     res = fit_dynamic(time_idx[train], pollster_idx[train], counts[train],
                       n_total[train], P, H, T, seed=seed, warmup=warmup,
-                      samples=samples, mode_x=mode_x[train] - mean_x)
+                      samples=samples,
+                      mode_x=(mode_x[train] - mean_x) if use_mode else None)
     post = res["samples"]
     theta = np.asarray(post["theta"])                     # (S, T, P)
     house = np.asarray(post["house"])                     # (S, H, P)
@@ -53,6 +54,7 @@ def holdout_coverage(design: dict, cutoff_day: int, focal_idx: int,
 
     cov_m = cov_n = 0
     pits = []
+    ae_m = ae_n = 0.0  # 예측 평균의 절대오차 누적
     test_ix = np.where(test)[0]
     for i in test_ix:
         t, h, n = int(time_idx[i]), int(pollster_idx[i]), int(n_total[i])
@@ -65,15 +67,19 @@ def holdout_coverage(design: dict, cutoff_day: int, focal_idx: int,
         actual = counts[i, focal_idx] / n_total[i]
         cov_m += int(lo <= actual <= hi)
         pits.append(float((draws <= actual).mean()))
+        ae_m += abs(float(p.mean()) - actual)
 
         ndraws = rng.binomial(n, naive_p, size=400) / n
         nlo, nhi = np.quantile(ndraws, [lo_q, hi_q])
         cov_n += int(nlo <= actual <= nhi)
+        ae_n += abs(naive_p - actual)
 
     n_test = int(test.sum())
     return {
         "coverage_model": cov_m / n_test,
         "coverage_naive": cov_n / n_test,
+        "mae_model": ae_m / n_test,       # 예측 평균 |오차| (지분, 0~1)
+        "mae_naive": ae_n / n_test,
         "n_test": n_test,
         "n_train": int(train.sum()),
         "level": level,

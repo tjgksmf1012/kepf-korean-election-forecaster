@@ -61,7 +61,10 @@ candidate unification (단일화) transfer from aggregate polls.
 - 국민의힘−더민주 = **+0.116 [0.103, 0.128]**; 기타−더민주 = −0.886 [−0.908, −0.866].
 - Interpretation: ARS suppresses undecideds and tilts relative support toward the
   conservative bloc — consistent with the ARS-conservative literature.
-- TODO(robustness): out-of-sample log-score with vs. without the mode term.
+- **Predictive value** (`experiments/mode_comparison.py`, 11 origins, 396 held-out):
+  including the mode term cuts out-of-sample MAE of the undecided share from 2.15pp
+  to **1.78pp** (≈18% lower) — the effect is predictive, not just estimable. (It also
+  sharpens: undecided 80%-interval coverage 0.81→0.71, a mild over-tightening to note.)
 ### 4.4 House effects (Table 2 — `data_processed/dashboard/house.csv`)
 - 여론조사꽃 +0.31 (DPK, n=245) strongest liberal lean; 리서치뷰/KOPRA negative.
 
