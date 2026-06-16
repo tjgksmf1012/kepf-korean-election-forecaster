@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from kepf import config
-from kepf.model.dynamic import fit_dynamic
+from kepf.model.election import forecast_race
 
 CANDS = ["이재명", "김문수", "이준석", "기타"]
 # NEC 공식 개표결과(%) — 이준석 8.34 (이재명 49.42, 김문수 41.15)
@@ -29,27 +29,17 @@ def _renorm3(d):
 def run(start="2025-05-08", warmup=600, samples=600, seed=0, n_assumed=1000):
     df = pd.read_csv(config.DATA_RAW / "candidate" / "2025_pre_polls.csv")
     df["date"] = pd.to_datetime(df["date"])
-    start_ts = pd.Timestamp(start)
-    T = int((ELECTION - start_ts).days) + 1
 
-    time_idx = (df["date"] - start_ts).dt.days.to_numpy()
-    pollsters = df["pollster"].astype(str).to_numpy()
-    uniq = sorted(set(pollsters))
-    pid = np.array([uniq.index(p) for p in pollsters])
-    shares = df[CANDS].fillna(0.0).clip(lower=0).to_numpy()
-    counts = np.round(shares / shares.sum(1, keepdims=True) * n_assumed).astype(int)
-    n_total = counts.sum(1)
-
-    res = fit_dynamic(time_idx, pid, counts, n_total, P=4, H=len(uniq), T=T,
-                      seed=seed, warmup=warmup, samples=samples)
-    fc = res["share_traj"][T - 1]                      # 선거일 예측(4개 범주)
-    # 후보 3인으로 재정규화(부동층 제외) — 실제 개표와 동일 기준
-    cand3 = fc[:3] / fc[:3].sum() * 100
+    # 범용 엔진으로 예측 (대선이든 광역단체장이든 동일)
+    fr = forecast_race(df, CANDS[:3], ELECTION, start=start,
+                       n_assumed=n_assumed, warmup=warmup, samples=samples, seed=seed)
+    cand3 = np.array([fr["forecast"][c] for c in CANDS[:3]])
     actual3 = np.array([ACTUAL[c] for c in CANDS[:3]])
     actual3 = actual3 / actual3.sum() * 100
 
-    print(f"=== 2025 대선 백테스트 | polls={len(df)} (~{df.date.min().date()}~{df.date.max().date()}) "
-          f"→ 선거일 {ELECTION.date()} ({T-1}일 전진) | div={res['n_divergences']} ===")
+    print(f"=== 2025 대선 백테스트 | polls={fr['n_polls']} "
+          f"→ 선거일 {ELECTION.date()} ({fr['horizon_days']}일 전진) | div={fr['n_divergences']} ===")
+    print("승리확률:", fr["win_prob"])
     print(f"\n{'후보':8s} {'예측':>8s} {'실제':>8s} {'오차':>8s}")
     for i, c in enumerate(CANDS[:3]):
         print(f"{c:8s} {cand3[i]:7.1f}% {actual3[i]:7.1f}% {cand3[i]-actual3[i]:+7.1f}")
@@ -57,7 +47,7 @@ def run(start="2025-05-08", warmup=600, samples=600, seed=0, n_assumed=1000):
     win_pred = CANDS[int(np.argmax(cand3))]
     win_act = CANDS[int(np.argmax(actual3))]
     print(f"\nMAE={mae:.2f}pp · 승자예측={'적중' if win_pred==win_act else '실패'}({win_pred})")
-    print(f"부동층 예측 share={fc[3]*100:.1f}%")
+    print(f"부동층 예측 share={fr['undecided']:.1f}%")
 
     # === 방법 비교: 우리 모델 vs 원시 폴 평균 vs 출구조사 vs 실제 ===
     raw3 = df[CANDS[:3]].mean()
@@ -78,9 +68,10 @@ def run(start="2025-05-08", warmup=600, samples=600, seed=0, n_assumed=1000):
     out = config.DATA_PROCESSED / "dashboard"
     out.mkdir(parents=True, exist_ok=True)
     payload = {
-        "election": "2025 대통령선거", "horizon_days": int(T - 1),
-        "n_polls": int(len(df)), "mae_pp": round(float(mae), 2),
+        "election": "2025 대통령선거", "horizon_days": int(fr["horizon_days"]),
+        "n_polls": int(fr["n_polls"]), "mae_pp": round(float(mae), 2),
         "winner_correct": bool(win_pred == win_act),
+        "win_prob": fr["win_prob"],
         "rows": [{"cand": c, "pred": round(float(cand3[i]), 1), "actual": round(float(actual3[i]), 1)}
                  for i, c in enumerate(CANDS[:3])],
         "methods": [{"name": name, "mae_pp": round(float(np.abs(pred - actual3).mean()), 2),

@@ -133,6 +133,9 @@ def main():
                 columns={"cand": "후보", "pred": "예측(%)", "actual": "실제(%)"})
             ed["오차(pp)"] = (ed["예측(%)"] - ed["실제(%)"]).round(1)
             st.dataframe(ed, use_container_width=True, hide_index=True)
+            if e.get("win_prob"):
+                wp = sorted(e["win_prob"].items(), key=lambda x: -x[1])
+                st.caption("승리 확률(사후): " + " · ".join(f"{k} {v*100:.0f}%" for k, v in wp))
             r1, r2 = st.columns(2)
             r1.metric("평균절대오차", f"{e['mae_pp']}pp")
             r2.metric("승자예측", "적중" if e["winner_correct"] else "실패")
