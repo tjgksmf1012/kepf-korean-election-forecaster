@@ -35,6 +35,16 @@ uv pip install -p .venv/Scripts/python.exe -e ".[dev]"
 ```
 대시보드 탭: 현황·헤드투헤드(진짜 사후확률)·시나리오 / 추세 / 선거예측 / 편향·기관.
 
+### 아무 선거든 예측 (대선·광역단체장·교육감…)
+
+후보 폴 CSV(`date, pollster, <후보1>, <후보2>, …`)만 있으면:
+
+```powershell
+.venv/Scripts/python.exe -m kepf.app.forecast `
+  --csv data_raw/candidate/2025_pre_polls.csv --date 2025-06-03 --cands 이재명 김문수 이준석
+# → 후보별 예측 득표 + 승리확률 + 1위. 지방선거는 레이스마다 실행(또는 forecast_local_election).
+```
+
 ### 데이터 갱신 (원커맨드)
 
 새 NESDC 파일([주차별 게시판](https://www.nesdc.go.kr/portal/bbs/B0000025/list.do?menuNo=200500)의 정당지지도)을
