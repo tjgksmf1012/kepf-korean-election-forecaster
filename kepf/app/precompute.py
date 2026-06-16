@@ -43,6 +43,12 @@ def run(start="2023-10-29", end="2026-06-05", freq_days=7, warmup=400, samples=4
                          "lo": round(lo[t, j] * 100, 2), "hi": round(hi[t, j] * 100, 2)})
     pd.DataFrame(traj).to_csv(OUT / "trajectory.csv", index=False, encoding="utf-8-sig")
 
+    # 최신 시점 사후표본(헤드투헤드·시나리오 인터랙션용; 재적합 없이 계산)
+    latest = share[:, -1, :]                                # (S, K)
+    thin = latest[:: max(1, latest.shape[0] // 500)]        # ≤500 draws
+    pd.DataFrame(thin * 100, columns=cats).to_csv(
+        OUT / "latest_samples.csv", index=False, encoding="utf-8-sig")
+
     beta = np.asarray(post["beta"]); blo = np.quantile(beta, 0.05, 0); bhi = np.quantile(beta, 0.95, 0)
     mode = [{"bloc": cats[j], "beta": round(float(beta[:, j].mean()), 3),
              "lo": round(float(blo[j]), 3), "hi": round(float(bhi[j]), 3),

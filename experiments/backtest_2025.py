@@ -52,6 +52,20 @@ def run(start="2025-05-08", warmup=600, samples=600, seed=0, n_assumed=1000):
     print(f"\nMAE={mae:.2f}pp · 승자예측={'적중' if win_pred==win_act else '실패'}({win_pred})")
     print(f"부동층 예측 share={fc[3]*100:.1f}%")
 
+    # 대시보드 선거예측 패널용 캐시
+    import json
+    out = config.DATA_PROCESSED / "dashboard"
+    out.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "election": "2025 대통령선거", "horizon_days": int(T - 1),
+        "n_polls": int(len(df)), "mae_pp": round(float(mae), 2),
+        "winner_correct": bool(win_pred == win_act),
+        "rows": [{"cand": c, "pred": round(float(cand3[i]), 1), "actual": round(float(actual3[i]), 1)}
+                 for i, c in enumerate(CANDS[:3])],
+    }
+    (out / "election_2025.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
 
 if __name__ == "__main__":
     run()
