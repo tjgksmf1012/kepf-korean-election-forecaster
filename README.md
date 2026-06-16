@@ -26,16 +26,28 @@ uv venv .venv --python 3.12
 uv pip install -p .venv/Scripts/python.exe -e ".[dev]"
 ```
 
-### 데이터 빌드
+### 대시보드 실행 (실사용)
 
 ```powershell
-.venv/Scripts/python.exe -m kepf.data.build   # data_processed/party_support.parquet 생성
+.venv/Scripts/python.exe -m kepf.app.precompute          # 1) 베이지안 적합 → 캐시
+.venv/Scripts/python.exe -m experiments.backtest_2025    # 2) (선택) 선거예측 패널 캐시
+.venv/Scripts/python.exe -m streamlit run kepf/app/dashboard.py   # 3) 대시보드
+```
+대시보드 탭: 현황·헤드투헤드(진짜 사후확률)·시나리오 / 추세 / 선거예측 / 편향·기관.
+
+### 데이터 갱신 (원커맨드)
+
+새 NESDC 파일([주차별 게시판](https://www.nesdc.go.kr/portal/bbs/B0000025/list.do?menuNo=200500)의 정당지지도)을
+`data_raw/nesdc/party_support_2023-10-30.xlsx` 로 덮어쓴 뒤:
+
+```powershell
+.venv/Scripts/python.exe -m kepf.app.update   # 정규화 → 적합 → 백테스트 일괄
 ```
 
 ### 테스트
 
 ```powershell
-.venv/Scripts/python.exe -m pytest -q
+.venv/Scripts/python.exe -m pytest -q   # 60 tests
 ```
 
 ## 로드맵
