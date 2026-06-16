@@ -69,7 +69,9 @@ uv pip install -p .venv/Scripts/python.exe -e ".[dev]"
 | SP3 | 보정 검증(held-out 커버리지) + mode model-comparison | ✅ 완료 |
 | SP4 | 캐시 기반 대시보드 (`kepf/app/`) | ✅ 완료 |
 | SP5 | 논문 초안([docs/paper/draft.md](docs/paper/draft.md)) | 🚧 작성 중 |
-| — | 2025 대선 선거결과 백테스트 | ✅ MAE 1.15pp |
-| — | 2024총선/2026지방 백테스트 · 단일화 전이 | 🔜 추가 후보데이터 필요 |
+| — | 2025 대선 선거결과 백테스트 | ✅ MAE 1.03pp (출구조사 1.61·원시폴 2.06보다 정확) |
+| — | 2018 지방선거 광역단체장 백테스트 | ✅ 13/13 승자 적중 |
+| — | 단일화 전이(④) | ✅ 2022 대선 (`unification_2022`) |
+| — | 2026 지방 백테스트 | ⛔ 위키에 후보 폴 미공개(선거 직후) |
 
 **검증된 핵심 결과:** held-out 80%구간이 실제 79% 피복 · ARS 보수편향(국힘−더민주 대조 +0.116) · ARS 무응답 억제(예측 MAE 2.15→1.78pp) · **2025 대선 2주 전진 예측 MAE 1.15pp(승자 적중)**. 재현: `python -m kepf.app.precompute`, `python -m experiments.backtest_2025`.
