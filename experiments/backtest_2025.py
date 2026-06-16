@@ -16,7 +16,14 @@ from kepf.model.dynamic import fit_dynamic
 CANDS = ["이재명", "김문수", "이준석", "기타"]
 # NEC 공식 개표결과(%) — 이준석 8.34 (이재명 49.42, 김문수 41.15)
 ACTUAL = {"이재명": 49.42, "김문수": 41.15, "이준석": 8.34}
+# 방송3사(KBS·MBC·SBS) 출구조사 2025-06-03 — 비교용
+EXIT_3SA = {"이재명": 51.7, "김문수": 39.3, "이준석": 7.7}
 ELECTION = pd.Timestamp("2025-06-03")
+
+
+def _renorm3(d):
+    a = np.array([d[c] for c in CANDS[:3]], dtype=float)
+    return a / a.sum() * 100
 
 
 def run(start="2025-05-08", warmup=600, samples=600, seed=0, n_assumed=1000):
@@ -52,6 +59,20 @@ def run(start="2025-05-08", warmup=600, samples=600, seed=0, n_assumed=1000):
     print(f"\nMAE={mae:.2f}pp · 승자예측={'적중' if win_pred==win_act else '실패'}({win_pred})")
     print(f"부동층 예측 share={fc[3]*100:.1f}%")
 
+    # === 방법 비교: 우리 모델 vs 원시 폴 평균 vs 출구조사 vs 실제 ===
+    raw3 = df[CANDS[:3]].mean()
+    raw3 = _renorm3({c: raw3[c] for c in CANDS[:3]})
+    exit3 = _renorm3(EXIT_3SA)
+    methods = [
+        ("우리 모델 (2주 전)", cand3),
+        ("원시 여론조사 평균", raw3),
+        ("출구조사 (방송3사)", exit3),
+    ]
+    print("\n[방법 비교] vs 실제 개표 (3후보 재정규화)")
+    for name, pred in methods:
+        print(f"  {name:16s} MAE={np.abs(pred-actual3).mean():.2f}pp  "
+              f"(이재명 {pred[0]:.1f} 김문수 {pred[1]:.1f} 이준석 {pred[2]:.1f})")
+
     # 대시보드 선거예측 패널용 캐시
     import json
     out = config.DATA_PROCESSED / "dashboard"
@@ -62,6 +83,11 @@ def run(start="2025-05-08", warmup=600, samples=600, seed=0, n_assumed=1000):
         "winner_correct": bool(win_pred == win_act),
         "rows": [{"cand": c, "pred": round(float(cand3[i]), 1), "actual": round(float(actual3[i]), 1)}
                  for i, c in enumerate(CANDS[:3])],
+        "methods": [{"name": name, "mae_pp": round(float(np.abs(pred - actual3).mean()), 2),
+                     "이재명": round(float(pred[0]), 1), "김문수": round(float(pred[1]), 1),
+                     "이준석": round(float(pred[2]), 1)} for name, pred in methods]
+                   + [{"name": "실제 개표", "mae_pp": 0.0, "이재명": round(float(actual3[0]), 1),
+                       "김문수": round(float(actual3[1]), 1), "이준석": round(float(actual3[2]), 1)}],
     }
     (out / "election_2025.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

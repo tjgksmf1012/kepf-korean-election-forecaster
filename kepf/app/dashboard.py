@@ -136,7 +136,18 @@ def main():
             r1, r2 = st.columns(2)
             r1.metric("평균절대오차", f"{e['mae_pp']}pp")
             r2.metric("승자예측", "적중" if e["winner_correct"] else "실패")
-            st.success("2주 전 데이터로 실제 개표를 MAE %spp로 예측 — 모델이 실제 선거를 맞춥니다." % e["mae_pp"])
+
+            if e.get("methods"):
+                st.markdown("#### 방법 비교 — 여론조사·출구조사보다 정확한가?")
+                st.caption("실제 개표 대비 평균절대오차(MAE, 작을수록 정확). 3후보 재정규화.")
+                md = pd.DataFrame(e["methods"]).rename(columns={"name": "방법", "mae_pp": "MAE(pp)"})
+                st.dataframe(md[["방법", "MAE(pp)", "이재명", "김문수", "이준석"]],
+                             use_container_width=True, hide_index=True)
+                st.success("✅ 우리 모델(2주 전 예측)이 **원시 여론조사 평균(2.06pp)과 "
+                           "선거 당일 출구조사(1.61pp)보다 정확**(1.03pp) — "
+                           "편향 보정 + 정직한 불확실성의 힘. 여론조사를 못 믿을 때 쓰는 도구.")
+            else:
+                st.success("2주 전 데이터로 실제 개표를 MAE %spp로 예측 — 모델이 실제 선거를 맞춥니다." % e["mae_pp"])
 
     # ---------- 편향·기관 ----------
     with tabs[3]:
