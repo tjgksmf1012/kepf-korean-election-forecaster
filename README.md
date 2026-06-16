@@ -42,8 +42,11 @@ uv pip install -p .venv/Scripts/python.exe -e ".[dev]"
 
 | SP | 내용 | 상태 |
 |----|------|------|
-| SP1 | 데이터 기반(NESDC/NEC 정규화·스키마·QA) | 진행 중 |
-| SP2 | 베이지안 동적 모델 + 전이 | 예정 |
-| SP3 | 백테스트 + 베이스라인(보정도 중심) | 예정 |
-| SP4 | 대시보드 리팩터 + LLM 리포트 | 예정 |
-| SP5 | 논문(mode-bias 중심) | 예정 |
+| SP1 | 데이터 기반(NESDC 정규화·스키마·QA) | ✅ 완료 |
+| SP2 | 베이지안 동적 모델 (정적→동적→ragged→출생마스킹) | ✅ 완료 |
+| SP3 | 보정 검증(held-out 커버리지) + mode model-comparison | ✅ 완료 |
+| SP4 | 캐시 기반 대시보드 (`kepf/app/`) | ✅ 완료 |
+| SP5 | 논문 초안([docs/paper/draft.md](docs/paper/draft.md)) | 🚧 골격 |
+| — | 선거결과 백테스트 · 단일화 전이 | ⛔ 투표의향 데이터 필요 |
+
+**검증된 핵심 결과:** held-out 80%구간이 실제 79% 피복 · ARS 보수편향(국힘−더민주 대조 +0.116) · ARS 무응답 억제(예측 MAE 2.15→1.78pp). 재현: `python -m kepf.app.precompute`.
