@@ -61,6 +61,20 @@ def forecast_race(polls: pd.DataFrame, candidates: list[str], election_date,
     }
 
 
+def apply_unification_transfer(forecast: dict, withdrawn: str, beneficiary: str,
+                               rho: float) -> dict:
+    """후보 단일화(④): 사퇴 후보 지지의 rho만큼 수혜 후보로 이전, (1-rho)는 기권.
+
+    forecast: {후보: 득표율%} (사퇴 후보 포함). 반환: 사퇴 후보 제거 후 재정규화.
+    주의: rho(전이율)는 단일 이벤트에선 약식별 — 보통 prior/범위로 다룬다.
+    """
+    f = dict(forecast)
+    moved = float(rho) * f.pop(withdrawn)
+    f[beneficiary] = f[beneficiary] + moved
+    tot = sum(f.values())                       # (1-rho)*사퇴지지는 이탈 → 남은 후보 재정규화
+    return {k: round(v / tot * 100, 1) for k, v in f.items()}
+
+
 def forecast_local_election(races: dict, election_date, **kw) -> dict:
     """지방선거 등 다중 레이스: races={레이스명: (polls_df, [후보들])} → 레이스별 예측."""
     return {name: forecast_race(p, c, election_date, **kw) for name, (p, c) in races.items()}

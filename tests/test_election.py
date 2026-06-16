@@ -1,7 +1,11 @@
 import numpy as np
 import pandas as pd
 
-from kepf.model.election import forecast_local_election, forecast_race
+from kepf.model.election import (
+    apply_unification_transfer,
+    forecast_local_election,
+    forecast_race,
+)
 
 
 def _race(seed, lead, trail, n=20):
@@ -22,6 +26,19 @@ def test_forecast_race_picks_clear_winner():
     assert out["win_prob"]["A"] > 0.85, out["win_prob"]
     assert out["forecast"]["A"] > out["forecast"]["B"]
     assert out["n_divergences"] < 0.2 * 400
+
+
+def test_unification_transfer():
+    # 이재명 45, 윤석열 45, 안철수 10. 안철수 사퇴→윤석열 rho=0.7
+    fc = {"이재명": 45.0, "윤석열": 45.0, "안철수": 10.0}
+    out = apply_unification_transfer(fc, "안철수", "윤석열", rho=0.7)
+    assert "안철수" not in out
+    # 윤석열 = 45 + 0.7*10 = 52; 합 = 45+52 = 97 → 재정규화
+    assert abs(out["윤석열"] - 52.0 / 97.0 * 100) < 0.2
+    assert out["윤석열"] > out["이재명"]
+    # rho=0이면 사퇴분 전부 이탈 → 이재명이 역전
+    out0 = apply_unification_transfer(fc, "안철수", "윤석열", rho=0.0)
+    assert out0["이재명"] == 50.0 and out0["윤석열"] == 50.0
 
 
 def test_forecast_local_election_per_race():
