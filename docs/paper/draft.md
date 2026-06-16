@@ -67,6 +67,13 @@ candidate unification (단일화) transfer from aggregate polls.
   sharpens: undecided 80%-interval coverage 0.81→0.71, a mild over-tightening to note.)
 ### 4.4 House effects (Table 2 — `data_processed/dashboard/house.csv`)
 - 여론조사꽃 +0.31 (DPK, n=245) strongest liberal lean; 리서치뷰/KOPRA negative.
+### 4.5 Election-outcome backtest — 2025 presidential (`experiments/backtest_2025.py`)
+- Candidate vote-intention polls (31 polls, 2025-05-11~19; from the curated
+  Wikipedia aggregation, no mode metadata) → forecast to election day 2025-06-03
+  (~2-week horizon, 0 divergences). Predicted vs. actual (renormalized to the three
+  candidates): 이재명 49.7 vs 50.0, 김문수 40.1 vs 41.6, 이준석 10.1 vs 8.4 →
+  **MAE 1.15pp, winner correct**. First demonstration that the framework predicts an
+  actual outcome, not just party support. Caveat: secondary source, n assumed 1,000.
 
 ## 5. Application
 - Cached-posterior Streamlit dashboard (`kepf/app/dashboard.py`): trajectory,
@@ -80,7 +87,10 @@ candidate unification (단일화) transfer from aggregate polls.
 - **Candidate unification (단일화) / party splits**: support-transfer is partially
   unidentifiable from aggregate polls; needs explicit transfer-event model + candidate
   vote-intention polls (not in this party-support dataset).
-- Party-support ≠ vote; election-outcome backtest deferred (needs NEC + candidate polls).
+- Party-support ≠ vote; the 2025 election backtest (§4.5) uses *candidate* polls from
+  a secondary aggregator (no sample size / mode metadata). A full backtest over 2024
+  총선 / 2026 지방 needs primary candidate-intention data (NESDC per-poll filings) and
+  satellite-party / 단일화 transfer handling.
 
 ## 7. Reproducibility
 - Python 3.12, pinned deps, seeded NUTS. `python -m kepf.app.precompute` regenerates
