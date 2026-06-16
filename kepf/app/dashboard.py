@@ -18,12 +18,13 @@ MAJORS = ["더불어민주당", "국민의힘", "조국혁신당", "개혁신당
 
 
 def load_artifacts(art_dir=ART):
-    """캐시된 산출물 로드 → (summary, trajectory, mode_bias, house)."""
+    """캐시된 산출물 로드 → (summary, trajectory, mode_bias, contrasts, house)."""
     summary = json.loads((art_dir / "summary.json").read_text(encoding="utf-8"))
     traj = pd.read_csv(art_dir / "trajectory.csv")
     mode = pd.read_csv(art_dir / "mode_bias.csv")
+    contrasts = pd.read_csv(art_dir / "mode_contrasts.csv")
     house = pd.read_csv(art_dir / "house.csv")
-    return summary, traj, mode, house
+    return summary, traj, mode, contrasts, house
 
 
 def main():
@@ -39,7 +40,7 @@ def main():
         st.warning("캐시가 없습니다. 먼저 `python -m kepf.app.precompute` 를 실행하세요.")
         st.stop()
 
-    summary, traj, mode, house = load_artifacts()
+    summary, traj, mode, contrasts, house = load_artifacts()
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("여론조사", f"{summary['n_polls']:,}건")
@@ -61,11 +62,13 @@ def main():
 
     cL, cR = st.columns(2)
     with cL:
-        st.subheader("조사방식(ARS) 편향")
-        st.caption("beta>0: ARS 비중↑일수록 그 정당 지지↑ (logit). credible=90% 구간이 0 배제.")
-        st.dataframe(mode, use_container_width=True, hide_index=True)
-        st.info("ARS는 무응답을 크게 줄이고 국민의힘에 유리(+, credible) — "
-                "알려진 한국 ARS 편향과 일치하는 실증 발견.")
+        st.subheader("조사방식(ARS) 편향 — 정당 대조")
+        st.caption("강건한 양: 두 정당의 *대조*(sum-to-zero 절대값과 달리 블록집합에 불변). "
+                   "기준 더불어민주당. +면 ARS가 그 정당에 상대적으로 유리(logit).")
+        st.dataframe(contrasts, use_container_width=True, hide_index=True)
+        st.info("ARS는 (면접 대비) 상대 지지를 더민주→국민의힘으로 +0.12 logit "
+                "이동(credible), 무응답은 크게 억제 — 알려진 한국 ARS 보수편향과 일치. "
+                "※ 정당별 절대 beta는 블록집합에 민감하므로 대조로 보고.")
     with cR:
         st.subheader("기관별 house effect (상위)")
         st.caption("양수 = 해당 정당을 평균보다 높게 잡는 경향 (logit).")

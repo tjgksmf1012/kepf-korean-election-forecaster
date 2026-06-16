@@ -106,9 +106,16 @@ def build_ragged_design(df: pd.DataFrame, start, end, blocs: list[str],
     time_idx = day_off // freq_days
     T = int((pd.Timestamp(end) - start_ts).days) // freq_days + 1
 
+    # 출생/소멸 마스크: 블록이 관측된 [최초주, 최종주] 구간만 활성(1)
+    active = np.zeros((T, B))
+    for b in range(B):
+        obs_weeks = time_idx[mask[:, b] == 1.0]
+        if obs_weeks.size:
+            active[int(obs_weeks.min()):int(obs_weeks.max()) + 1, b] = 1.0
+
     return {
         "time_idx": time_idx, "pollster_idx": pid, "y": counts,
-        "n_total": counts.sum(axis=1), "mask": mask,
+        "n_total": counts.sum(axis=1), "mask": mask, "active": active,
         "mode_x": meta.loc[regs, "ars"].to_numpy(dtype=float),
         "blocs": list(blocs), "K": B + 1, "B": B, "H": len(uniq), "T": T,
         "n_polls": len(regs), "pollsters": uniq,

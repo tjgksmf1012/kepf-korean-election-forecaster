@@ -18,13 +18,17 @@ _FLOOR = 1e-9
 
 
 def dynamic_model_ragged(time_idx, pollster_idx, y, n_total, mask,
-                         K, B, H, T, mode_x=None):
+                         K, B, H, T, mode_x=None, active=None):
     tau = numpyro.sample("tau", dist.HalfNormal(0.1))
     theta0 = numpyro.sample("theta0", dist.Normal(jnp.zeros(K), 2.0).to_event(1))
     steps = numpyro.sample("steps", dist.Normal(jnp.zeros((T - 1, K)), 1.0).to_event(2))
     theta = jnp.concatenate(
         [theta0[None, :], theta0[None, :] + jnp.cumsum(tau * steps, axis=0)], axis=0
     )  # (T, K)
+    if active is not None:
+        # 출생 전/소멸 후 블록은 지지율을 구조적 0으로(큰 음수 offset). 기타(마지막 열)는 항상 활성.
+        off = jnp.concatenate([(active - 1.0) * 30.0, jnp.zeros((T, 1))], axis=1)
+        theta = theta + off
     numpyro.deterministic("theta", theta)
 
     sigma_house = numpyro.sample("sigma_house", dist.HalfNormal(1.0))
@@ -51,7 +55,7 @@ def dynamic_model_ragged(time_idx, pollster_idx, y, n_total, mask,
 
 
 def fit_dynamic_ragged(time_idx, pollster_idx, y, n_total, mask, K, B, H, T,
-                       seed=0, warmup=500, samples=500, mode_x=None):
+                       seed=0, warmup=500, samples=500, mode_x=None, active=None):
     """ragged 동적 모델 NUTS 적합 → 블록+기타 지지율 궤적(share_traj: (T,K)) 등."""
     y = np.asarray(y)
     run_kwargs = dict(
@@ -62,6 +66,8 @@ def fit_dynamic_ragged(time_idx, pollster_idx, y, n_total, mask, K, B, H, T,
         mask=jnp.asarray(np.asarray(mask, dtype=float)),
         K=K, B=B, H=H, T=T,
     )
+    if active is not None:
+        run_kwargs["active"] = jnp.asarray(np.asarray(active, dtype=float))
     if mode_x is not None:
         x = np.asarray(mode_x, dtype=float)
         x = x - x.mean()

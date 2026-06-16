@@ -26,7 +26,8 @@ def run(start="2023-10-29", end="2026-06-05", freq_days=7, warmup=400, samples=4
     d = build_ragged_design(df, start, end, blocs=BLOCS, freq_days=freq_days)
     res = fit_dynamic_ragged(d["time_idx"], d["pollster_idx"], d["y"], d["n_total"],
                              d["mask"], d["K"], d["B"], d["H"], d["T"],
-                             seed=0, warmup=warmup, samples=samples, mode_x=d["mode_x"])
+                             seed=0, warmup=warmup, samples=samples,
+                             mode_x=d["mode_x"], active=d["active"])
     OUT.mkdir(parents=True, exist_ok=True)
     cats = BLOCS + ["기타"]
     post = res["samples"]
@@ -48,6 +49,19 @@ def run(start="2023-10-29", end="2026-06-05", freq_days=7, warmup=400, samples=4
              "credible": bool(blo[j] > 0 or bhi[j] < 0)} for j in range(d["K"])]
     pd.DataFrame(mode).sort_values("beta", ascending=False).to_csv(
         OUT / "mode_bias.csv", index=False, encoding="utf-8-sig")
+
+    # 강건한 양: 정당 쌍 대조(sum-to-zero 절대값과 달리 블록집합에 불변)
+    dpk = cats.index("더불어민주당")
+    contrasts = []
+    for j, c in enumerate(cats):
+        if j == dpk:
+            continue
+        diff = beta[:, j] - beta[:, dpk]
+        clo, chi = float(np.quantile(diff, 0.05)), float(np.quantile(diff, 0.95))
+        contrasts.append({"contrast": f"{c} − 더불어민주당", "mean": round(float(diff.mean()), 3),
+                          "lo": round(clo, 3), "hi": round(chi, 3),
+                          "credible": bool(clo > 0 or chi < 0)})
+    pd.DataFrame(contrasts).to_csv(OUT / "mode_contrasts.csv", index=False, encoding="utf-8-sig")
 
     house = res["house"]  # (H,K)
     dm, pp = cats.index("더불어민주당"), cats.index("국민의힘")

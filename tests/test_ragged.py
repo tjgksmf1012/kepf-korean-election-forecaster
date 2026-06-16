@@ -51,3 +51,15 @@ def test_ragged_recovers_late_born_party():
     # 늦게 출생한 블록2는 출생 이후 구간에서 복원
     mae2 = np.abs(res["share_traj"][birth:, 2] - true_share[birth:, 2]).mean()
     assert mae2 < 0.06, mae2
+
+
+def test_ragged_birth_mask_forces_prebirth_zero():
+    t_idx, pid, y, n, mask, K, B, H, T, birth, true_share = _synth_ragged(5)
+    active = np.ones((T, B))
+    active[:birth, 2] = 0.0  # 블록2는 birth주차부터만 활성
+    res = fit_dynamic_ragged(t_idx, pid, y, n, mask, K, B, H, T,
+                             seed=0, warmup=500, samples=500, active=active)
+    # 출생 전 블록2 지지율은 구조적 0
+    assert res["share_traj"][:birth, 2].max() < 0.01, res["share_traj"][:birth, 2].max()
+    # 출생 후엔 여전히 복원
+    assert np.abs(res["share_traj"][birth:, 2] - true_share[birth:, 2]).mean() < 0.06
