@@ -26,6 +26,9 @@ ENV/
 *.mov
 *.avi
 
+# ===== Competition submission docs (personal info — not published) =====
+재출/
+
 # ===== Model / data artifacts (regenerated) =====
 data_processed/
 artifacts/
